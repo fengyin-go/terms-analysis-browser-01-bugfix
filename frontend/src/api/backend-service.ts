@@ -80,6 +80,38 @@ export async function aiExtract(text: string, docId: string = '') {
   return await response.json()
 }
 
+export type ExtractionRun = {
+  run_no: number
+  doc_id: string
+  source_draft: string
+  source_text: string
+  fields: { 字段名称: string; 提取值: string; 置信度: string; 登记编号: string; status: string; 冲突来源: string }[]
+}
+
+export async function aiExtractionRuns(docId?: string): Promise<{ runs: ExtractionRun[] }> {
+  const query = docId ? `?doc_id=${encodeURIComponent(docId)}` : ''
+  const response = await request(`/api/ai/extraction-runs${query}`)
+  if (!response.ok) throw new Error('提取运行记录读取失败')
+  return await response.json()
+}
+
+export type ReviewGroup = {
+  合同编号: string
+  提取运行号: number
+  来源草案: string
+  待核项: number
+  已确认项: number
+  金额待核: boolean
+  字段: string[]
+  复核记录: number[]
+}
+
+export async function aiReviewGroups(): Promise<{ groups: ReviewGroup[] }> {
+  const response = await request('/api/ai/review-groups')
+  if (!response.ok) throw new Error('复核分组读取失败')
+  return await response.json()
+}
+
 export async function aiBatchExtract(texts: string[]) {
   const response = await request('/api/ai/batch-extract', {
     method: 'POST',
@@ -93,10 +125,18 @@ export async function aiExtractionStats() {
   return await response.json()
 }
 
-export async function aiSubmitReview(reviewId: number, reviewer: string, correctedValue: string, comment: string = '') {
+export async function aiSubmitReview(reviewId: number, reviewer: string, correctedValue: string, comment: string = '', action: 'confirm' | 'hold' = 'confirm') {
   const response = await request('/api/ai/review-submit', {
     method: 'POST',
-    body: JSON.stringify({ review_id: reviewId, reviewer, corrected_value: correctedValue, comment }),
+    body: JSON.stringify({ review_id: reviewId, reviewer, corrected_value: correctedValue, comment, action }),
+  })
+  return await response.json()
+}
+
+export async function aiHoldReview(reviewId: number, reviewer: string = '', comment: string = '') {
+  const response = await request('/api/ai/review-hold', {
+    method: 'POST',
+    body: JSON.stringify({ review_id: reviewId, reviewer, comment }),
   })
   return await response.json()
 }
